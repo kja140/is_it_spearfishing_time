@@ -1,26 +1,11 @@
 # Spearfishing Time
 
-This project provides a script that fetches marine and weather
-conditions for Kaikoura, New Zealand. It uses Open‑Meteo for wave
-and wind data, MetService's local forecast and attempts to
-download webcam images from CawthronEye, KūtaiCam and TASCAM when
-available.
-
-Each data source is converted to a rating out of 100 and the
-average is presented as the overall score for the day.
-
-The tool can send an email notification. Configure
-the following environment variables before running if you want
-email updates:
-
-```
-EMAIL_USER   Sender address
-EMAIL_PASS   SMTP password
-EMAIL_TO     Destination address
-SMTP_SERVER  SMTP server (default: smtp.gmail.com)
-SMTP_PORT    SMTP port (default: 587)
-EMAIL_FREQUENCY  "daily" or "weekly" (default: daily)
-```
+This project now provides a lightweight web dashboard that fetches
+marine and weather conditions for Kaikoura, New Zealand. It uses
+Open-Meteo for swell and wind, MetService's local forecast, a
+Cawthron Eye satellite snapshot (via NASA GIBS), and embeds a Windy live map. Each data
+source contributes to a simple rating out of 100, and the site
+shows the overall score alongside the raw data.
 
 ## Running
 
@@ -30,12 +15,11 @@ Install requirements:
 pip install -r requirements.txt
 ```
 
-Then run the script:
+Start the web server:
 
 ```
-python spearfishing_email.py
+python app.py
 ```
 
-The scheduler starts automatically in the background and will send
-an email based on the frequency setting. Weekly emails are sent on
-Friday mornings at 07:00.
+The site will be available on http://localhost:5000. Set the `PORT`
+environment variable if you want to bind to a different port.
