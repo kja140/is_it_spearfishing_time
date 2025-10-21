@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Is It Spearfishing Time?</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}">
+</head>
+<body>
+    <header>
+        <h1>Is It Spearfishing Time?</h1>
+        <p class="updated-at">
+            Last updated {{ context.updated_at.strftime("%A %d %B %Y, %H:%M %Z") }}
+        </p>
+    </header>
+    <main>
+        <section class="summary">
+            {% if context.overall_rating %}
+            <p class="overall-rating">
+                Overall rating: <span>{{ context.overall_rating }}</span>/100
+            </p>
+            {% else %}
+            <p class="overall-rating unavailable">Overall rating currently unavailable.</p>
+            {% endif %}
+            {% if context.errors %}
+            <div class="errors">
+                <strong>Heads up:</strong>
+                <ul>
+                    {% for error in context.errors %}
+                    <li>{{ error }}</li>
+                    {% endfor %}
+                </ul>
+            </div>
+            {% endif %}
+        </section>
+
+        <section class="cards">
+            <article class="card">
+                <h2>Open-Meteo Marine &amp; Weather</h2>
+                <p class="rating">Rating: {{ context.open_meteo.rating }}</p>
+                {% if context.open_meteo.reasons %}
+                <ul class="reasons">
+                    {% for reason in context.open_meteo.reasons %}
+                    <li>{{ reason }}</li>
+                    {% endfor %}
+                </ul>
+                {% endif %}
+                <div class="data-grid">
+                    <div>
+                        <span class="label">Max swell height</span>
+                        <span class="value">
+                            {% if context.open_meteo.marine.wave_height_max is not none %}
+                            {{ context.open_meteo.marine.wave_height_max|round(2) }}&nbsp;m
+                            {% else %}
+                            &mdash;
+                            {% endif %}
+                        </span>
+                    </div>
+                    <div>
+                        <span class="label">Swell period</span>
+                        <span class="value">
+                            {% if context.open_meteo.marine.wave_period is not none %}
+                            {{ context.open_meteo.marine.wave_period|round(1) }}&nbsp;s
+                            {% else %}
+                            &mdash;
+                            {% endif %}
+                        </span>
+                    </div>
+                    <div>
+                        <span class="label">Swell direction</span>
+                        <span class="value">
+                            {% if context.open_meteo.marine.wave_direction is not none %}
+                            {{ context.open_meteo.marine.wave_direction|round(0) }}&deg;
+                            {% else %}
+                            &mdash;
+                            {% endif %}
+                        </span>
+                    </div>
+                    <div>
+                        <span class="label">Wind speed</span>
+                        <span class="value">
+                            {% if context.open_meteo.weather.wind_speed_knots is not none %}
+                            {{ context.open_meteo.weather.wind_speed_knots|round(1) }}&nbsp;kt
+                            ({{ context.open_meteo.weather.wind_speed_ms|round(1) }}&nbsp;m/s)
+                            {% else %}
+                            &mdash;
+                            {% endif %}
+                        </span>
+                    </div>
+                    <div>
+                        <span class="label">Air temperature</span>
+                        <span class="value">
+                            {% if context.open_meteo.weather.temperature is not none %}
+                            {{ context.open_meteo.weather.temperature|round(1) }}&nbsp;&deg;C
+                            {% else %}
+                            &mdash;
+                            {% endif %}
+                        </span>
+                    </div>
+                    <div>
+                        <span class="label">Rain chance</span>
+                        <span class="value">
+                            {% if context.open_meteo.weather.precipitation_probability is not none %}
+                            {{ context.open_meteo.weather.precipitation_probability }}&nbsp;%
+                            {% else %}
+                            &mdash;
+                            {% endif %}
+                        </span>
+                    </div>
+                </div>
+            </article>
+
+            <article class="card">
+                <h2>MetService Forecast</h2>
+                <p class="rating">Rating: {{ context.metservice.rating }}</p>
+                {% if context.metservice.summary.headline %}
+                <p class="headline">{{ context.metservice.summary.headline }}</p>
+                {% endif %}
+                {% if context.metservice.summary.details %}
+                <p>{{ context.metservice.summary.details }}</p>
+                {% endif %}
+                <div class="data-grid">
+                    <div>
+                        <span class="label">Low</span>
+                        <span class="value">
+                            {% if context.metservice.summary.min_temp is not none %}
+                            {{ context.metservice.summary.min_temp }}&nbsp;&deg;C
+                            {% else %}
+                            &mdash;
+                            {% endif %}
+                        </span>
+                    </div>
+                    <div>
+                        <span class="label">High</span>
+                        <span class="value">
+                            {% if context.metservice.summary.max_temp is not none %}
+                            {{ context.metservice.summary.max_temp }}&nbsp;&deg;C
+                            {% else %}
+                            &mdash;
+                            {% endif %}
+                        </span>
+                    </div>
+                </div>
+                {% if context.metservice.reasons %}
+                <ul class="reasons">
+                    {% for reason in context.metservice.reasons %}
+                    <li>{{ reason }}</li>
+                    {% endfor %}
+                </ul>
+                {% endif %}
+            </article>
+
+            <article class="card">
+                <h2>Cawthron Eye Satellite</h2>
+                <p class="rating">Rating: {{ context.cawthron.rating }}</p>
+                <div class="webcam">
+                    {% if context.cawthron.image_url %}
+                    {% set cache_sep = "&" if "?" in context.cawthron.image_url else "?" %}
+                    <img src="{{ context.cawthron.image_url }}{{ cache_sep }}ts={{ context.updated_at.timestamp()|int }}"
+                         alt="Cawthron Eye satellite snapshot">
+                    {% else %}
+                    <p class="note unavailable">Latest satellite snapshot unavailable.</p>
+                    {% endif %}
+                </div>
+                {% if context.cawthron.image_date %}
+                <p class="note">
+                    Snapshot date: {{ context.cawthron.image_date.strftime("%A %d %B %Y") }}
+                </p>
+                {% endif %}
+                <p class="note">Imagery courtesy of Cawthron Eye (NASA GIBS true colour).</p>
+            </article>
+        </section>
+
+        <section class="windy">
+            <h2>Windy Live Map</h2>
+            <iframe
+                title="Windy live conditions"
+                src="{{ context.windy_embed_url }}"
+                frameborder="0"
+                loading="lazy"
+                allowfullscreen>
+            </iframe>
+            <p class="note">
+                Data courtesy of <a href="https://www.windy.com/-42.4,173.7" target="_blank" rel="noopener">Windy.com</a>.
+            </p>
+        </section>
+    </main>
+    <footer>
+        <p>Powered by Open-Meteo, MetService, Cawthron Eye, and Windy.</p>
+    </footer>
+</body>
+</html>
