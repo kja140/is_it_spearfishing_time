@@ -1,5 +1,5 @@
 import os
-from flask import Flask, render_template, jsonify
+from flask import Flask, render_template, jsonify, send_from_directory
 from flask_cors import CORS
 
 from data_sources import gather_conditions
@@ -7,13 +7,25 @@ from models import get_historical_conditions
 
 
 def create_app() -> Flask:
-    app = Flask(__name__)
+    # Check if frontend build exists
+    frontend_build = os.path.join(os.path.dirname(__file__), 'frontend', 'build')
+    
+    if os.path.exists(frontend_build):
+        # Serve SvelteKit build
+        app = Flask(__name__, static_folder='frontend/build', static_url_path='')
+    else:
+        # Fallback to templates for development
+        app = Flask(__name__)
+    
     CORS(app)
 
     @app.route("/")
     def index():
-        context = gather_conditions()
-        return render_template("index.html", context=context)
+        if os.path.exists(frontend_build):
+            return send_from_directory(frontend_build, 'index.html')
+        else:
+            context = gather_conditions()
+            return render_template("index.html", context=context)
 
     @app.route("/api/current")
     def api_current():
@@ -46,6 +58,18 @@ def create_app() -> Flask:
             return jsonify(results)
         except Exception as e:
             return jsonify({"error": str(e)}), 500
+
+    # Catch-all route for SPA - serve index.html for any non-API routes
+    @app.route('/<path:path>')
+    def catch_all(path):
+        if os.path.exists(frontend_build) and not path.startswith('api/'):
+            # Check if the file exists in the build directory
+            file_path = os.path.join(frontend_build, path)
+            if os.path.isfile(file_path):
+                return send_from_directory(frontend_build, path)
+            # Otherwise return index.html for client-side routing
+            return send_from_directory(frontend_build, 'index.html')
+        return "Not found", 404
 
     return app
 
