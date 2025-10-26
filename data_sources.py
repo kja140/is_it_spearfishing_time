@@ -2,6 +2,7 @@
 
 from datetime import datetime, timedelta, timezone
 import io
+import os
 import requests
 from PIL import Image
 
@@ -172,6 +173,30 @@ def compute_openmeteo_rating(marine, weather):
     rating = max(0, rating)
     return rating, reasons
 
+def should_save_conditions():
+    """Check if 6 hours have passed since last save."""
+    last_save_file = "/tmp/spearfishing_last_save.txt"
+    
+    if not os.path.exists(last_save_file):
+        return True
+    
+    try:
+        with open(last_save_file, "r") as f:
+            last_save_str = f.read().strip()
+            last_save = datetime.fromisoformat(last_save_str)
+            time_diff = datetime.now(timezone.utc) - last_save
+            return time_diff >= timedelta(hours=6)
+    except Exception:
+        return True
+
+
+def update_last_save_time():
+    """Update the last save timestamp."""
+    last_save_file = "/tmp/spearfishing_last_save.txt"
+    with open(last_save_file, "w") as f:
+        f.write(datetime.now(timezone.utc).isoformat())
+
+
 def gather_conditions():
     """Collect external data and return context for rendering."""
     marine, weather = get_marine_conditions()
@@ -223,7 +248,7 @@ def gather_conditions():
     if not image_data:
         errors.append("Cawthron Eye satellite snapshot is currently unavailable.")
 
-    return {
+    conditions = {
         "updated_at": datetime.now(timezone.utc).astimezone(),
         "overall_rating": overall_rating,
         "open_meteo": {
@@ -245,3 +270,15 @@ def gather_conditions():
         "windy_embed_url": WINDY_EMBED_URL,
         "errors": errors,
     }
+    
+    # Save to database every 6 hours
+    if should_save_conditions():
+        try:
+            from models import save_conditions, cleanup_old_data
+            save_conditions(conditions)
+            cleanup_old_data(days=14)
+            update_last_save_time()
+        except Exception as e:
+            print(f"Failed to save conditions to database: {e}")
+    
+    return conditions
